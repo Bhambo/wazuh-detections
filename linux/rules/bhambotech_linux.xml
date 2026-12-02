@@ -1,0 +1,36 @@
+<!--
+  Reglas de detección Linux para Wazuh — fuerza bruta SSH y credencial comprometida.
+  Verificadas con hydra contra un Debian 12 con Syslog + agente Wazuh.
+  IDs 110010-110011 (rango propio, no choca con el ruleset base).
+
+  110010: umbral bajo (5 fallos/90s) a propósito — caza ataques lentos que el ruleset base (5712) deja pasar.
+  110011: la alerta de alta fidelidad — login correcto desde una IP que acaba de hacer fuerza bruta = la contraseña cayó.
+
+  Instalación: copiar a /var/ossec/etc/rules/ en el manager y reiniciar wazuh-manager.
+-->
+<group name="bhambotech,authentication,sshd,">
+
+  <!-- T1110 — Varios fallos de autenticación desde la misma IP en poco tiempo. -->
+  <rule id="110010" level="10" frequency="5" timeframe="90">
+    <if_matched_sid>5760</if_matched_sid>
+    <same_source_ip />
+    <description>SSH: fuerza bruta detectada desde $(srcip)</description>
+    <group>authentication_failures,attack,pci_dss_11.4,gdpr_IV_35.7.d,</group>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+
+  <!-- T1110 — Login correcto desde una IP que acaba de hacer fuerza bruta = credencial comprometida. -->
+  <rule id="110011" level="12" timeframe="300">
+    <if_sid>5715</if_sid>
+    <if_matched_sid>110010</if_matched_sid>
+    <same_source_ip />
+    <description>SSH: acceso CONSEGUIDO tras fuerza bruta — credencial comprometida (usuario $(dstuser) desde $(srcip))</description>
+    <group>authentication_success,attack,credential_access,pci_dss_10.2.4,</group>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+
+</group>

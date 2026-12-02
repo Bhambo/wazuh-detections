@@ -1,0 +1,85 @@
+<!--
+  Reglas de detección Windows para Wazuh, sobre telemetría de Sysmon (config SwiftOnSecurity).
+  Cada regla se ha verificado ejecutando la técnica real contra un Windows Server 2022 y
+  comprobando que la alerta salta. Rango de IDs propio 110020-110039 (no choca con el ruleset base).
+
+  Campos (decodificador Sysmon de Wazuh):
+    win.eventdata.commandLine / image / parentImage   (Event 1, ProcessCreate)
+    win.eventdata.targetImage / sourceImage / grantedAccess   (Event 10, ProcessAccess)
+
+  Instalación: copiar a /var/ossec/etc/rules/ en el manager y reiniciar wazuh-manager.
+-->
+<group name="bhambotech,windows,sysmon,">
+
+  <!-- T1059.001 / T1027 — PowerShell con un comando codificado en base64.
+       Alta fidelidad: -e(ncodedcommand) seguido de una cadena base64 larga. -->
+  <rule id="110020" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\(powershell|powershell_ise|pwsh)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\s-e(c|n|nc|ncoded|ncodedcommand)?\s+[A-Za-z0-9+/=]{16,}</field>
+    <description>Windows: PowerShell con comando codificado en base64 (ofuscación)</description>
+    <group>attack,powershell,</group>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1027</id>
+    </mitre>
+  </rule>
+
+  <!-- T1053.005 — creación de una tarea programada: vía habitual de persistencia. -->
+  <rule id="110021" level="10">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\schtasks\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)/create</field>
+    <description>Windows: creación de tarea programada (posible persistencia)</description>
+    <group>attack,persistence,</group>
+    <mitre>
+      <id>T1053.005</id>
+    </mitre>
+  </rule>
+
+  <!-- T1003.001 — volcado de la memoria de LSASS con el binario legítimo comsvcs.dll (living-off-the-land).
+       rundll32.exe comsvcs.dll MiniDump <pid de lsass> <salida> full  → roba las credenciales en memoria.
+       Firma de altísima fidelidad: comsvcs + MiniDump juntos no tienen uso legítimo. Nivel 14.
+       Dispara la respuesta activa lsass-dump-response (ver ../active-response/). -->
+  <rule id="110030" level="14">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)comsvcs(\.dll)?\b.{0,24}\bminidump\b</field>
+    <description>Windows: volcado de memoria de LSASS con comsvcs.dll MiniDump (robo de credenciales)</description>
+    <group>attack,credential_access,lsass,</group>
+    <mitre>
+      <id>T1003.001</id>
+    </mitre>
+  </rule>
+
+  <!-- T1003.001 — acceso directo a la MEMORIA de LSASS con permisos de volcado (Sysmon Event 10, ProcessAccess).
+       Independiente de la herramienta: salta con comsvcs, procdump, mimikatz, nanodump, etc.
+       Clave de fidelidad: GrantedAccess de lectura/volcado (0x1010/0x1410/0x1438/0x143a/0x1FFFFF)
+       y se excluyen los accesos legítimos del propio sistema (wininit, svchost, antivirus...).
+       Requiere que Sysmon Event 10 incluya TargetImage lsass.exe (ver ../README.md). -->
+  <rule id="110031" level="14">
+    <if_group>sysmon_event_10</if_group>
+    <field name="win.eventdata.targetImage" type="pcre2">(?i)\\lsass\.exe$</field>
+    <field name="win.eventdata.grantedAccess" type="pcre2">(?i)^0x1(010|038|410|438|43a|fffff)$</field>
+    <field name="win.eventdata.sourceImage" negate="yes" type="pcre2">(?i)\\(wininit|csrss|services|svchost|lsass|wmiprvse|MsMpEng|MpDefenderCoreService|SecurityHealthService|taskmgr|mmc)\.exe$</field>
+    <description>Windows: acceso a la memoria de LSASS con permisos de volcado (robo de credenciales)</description>
+    <group>attack,credential_access,lsass,</group>
+    <mitre>
+      <id>T1003.001</id>
+    </mitre>
+  </rule>
+
+  <!-- T1003.002 — volcado del registro SAM/SYSTEM/SECURITY con reg.exe (robo de hashes de cuentas locales).
+       reg save HKLM\SAM ...  →  luego se extraen los hashes offline con secretsdump/impacket.
+       Alta fidelidad: guardar HKLM\SAM|SECURITY a disco no tiene uso administrativo normal. Nivel 14. -->
+  <rule id="110032" level="14">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\reg\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\bsave\b.{0,40}\bhklm\\(sam|security|system)\b</field>
+    <description>Windows: volcado del registro SAM/SECURITY con reg.exe (robo de credenciales locales)</description>
+    <group>attack,credential_access,</group>
+    <mitre>
+      <id>T1003.002</id>
+    </mitre>
+  </rule>
+
+</group>

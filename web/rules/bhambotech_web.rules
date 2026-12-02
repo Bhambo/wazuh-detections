@@ -1,0 +1,10 @@
+# Reglas Suricata propias (bhambotech).
+# Detectan ataques web en la capa de red, sin depender de la cobertura de ET Open para HTTP plano.
+# SID en el rango local 9000000+. Probadas contra DVWA/Juice Shop con sqlmap, nikto y gobuster.
+# "any any -> $HOME_NET any": da igual que el atacante esté dentro o fuera del segmento.
+
+alert http any any -> $HOME_NET any (msg:"Escaner web por User-Agent"; flow:to_server,established; http.user_agent; pcre:"/(sqlmap|nikto|nmap|nessus|masscan|dirbuster|gobuster|wpscan|nuclei)/i"; classtype:web-application-attack; metadata:mitre T1595; sid:9000001; rev:1;)
+alert http any any -> $HOME_NET any (msg:"Inyeccion SQL en la URL"; flow:to_server,established; http.uri; pcre:"/(union\s+select|\bor\s+1=1\b|order\s+by\s+\d+\s*--|\x27\s*or\s*\x27|sleep\(|benchmark\()/i"; classtype:web-application-attack; metadata:mitre T1190; sid:9000002; rev:1;)
+alert http any any -> $HOME_NET any (msg:"Path traversal en la URL"; flow:to_server,established; http.uri; pcre:"/(\.\.\/|\.\.%2f|%2e%2e%2f|etc\/passwd)/i"; classtype:web-application-attack; metadata:mitre T1190; sid:9000003; rev:1;)
+alert http any any -> $HOME_NET any (msg:"XSS reflejado en la URL"; flow:to_server,established; http.uri; pcre:"/(<script|javascript:|onerror=|onload=|alert\()/i"; classtype:web-application-attack; metadata:mitre T1059.007; sid:9000004; rev:1;)
+alert http any any -> $HOME_NET any (msg:"Shellshock en cabecera HTTP"; flow:to_server,established; http.header; content:"() {"; classtype:attempted-admin; metadata:mitre T1190; sid:9000005; rev:1;)
