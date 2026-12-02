@@ -15,6 +15,7 @@ ataque real → telemetría → regla → respuesta → verificación.
 |---|---|---|---|
 | **Windows** | 38 reglas Wazuh (Sysmon) en 7 archivos por táctica | Destruye volcados de LSASS en tiempo real | [windows/](windows/) |
 | **Linux** | 12 reglas Wazuh (SSH, escalada, persistencia, evasión) | Bloqueo de IP con nftables | [linux/](linux/) |
+| **Docker** | 15 reglas Wazuh (escape, minería, privilegios, API) | Mata contenedor malicioso | [docker/](docker/) |
 | **Web** | 5 reglas Suricata | — | [web/](web/) |
 
 ## Cobertura MITRE ATT&CK
@@ -66,6 +67,15 @@ ataque real → telemetría → regla → respuesta → verificación.
 | T1547.006 | Kernel module (rootkit) | Linux | 🔶 110204 | — |
 | T1059.004 | Reverse shell | Linux | 🔶 110207 | — |
 | T1105 | curl/wget to /tmp or pipe to sh | Linux | 🔶 110208 | — |
+| T1610 | Deploy Container (privileged/host namespace/root mount) | Docker | 🔶 110300 + 110301 + 110314 | ✅ mata contenedor |
+| T1611 | Escape to Host (socket mount/nsenter/chroot) | Docker | 🔶 110302 + 110303 | ✅ mata contenedor |
+| T1496 | Resource Hijacking (crypto mining) | Docker | 🔶 110304 | ✅ mata contenedor |
+| T1525 | Implant Internal Image (untrusted registry) | Docker | 🔶 110305 | — |
+| T1612 | Build Image on Host (dangerous capabilities) | Docker | 🔶 110306 | — |
+| T1053.007 | Container Orchestration Job (cron) | Docker | 🔶 110307 | — |
+| T1070 | Indicator Removal (force remove containers) | Docker | 🔶 110308 | — |
+| T1552 | Unsecured Credentials (sensitive volume mount) | Docker | 🔶 110309 | — |
+| T1133 | External Remote Services (Docker API TCP) | Docker | 🔶 110312 | ✅ mata contenedor |
 | T1190 | Exploit Public-Facing App (SQLi, traversal, Shellshock) | Web | ✅ Suricata 9000002-9000005 | — |
 | T1595 | Active Scanning (web scanners) | Web | ✅ Suricata 9000001 | — |
 | T1059.007 | JavaScript (reflected XSS) | Web | ✅ Suricata 9000004 | — |
@@ -110,7 +120,7 @@ laboratorio aislado y comprueba que las alertas saltan.
 
 - [ ] Windows: 100 técnicas MITRE (catálogo completo en progreso)
 - [ ] Linux: escalada de privilegios, persistencia, exfiltración
-- [ ] Docker: escape de contenedor, minería, manipulación de imágenes
+- [x] Docker: escape de contenedor, minería, privilegios, API expuesta (15 reglas)
 - [ ] Servidores web: ataques a aplicación (OWASP Top 10 con reglas Wazuh)
 
 ## Licencia
