@@ -1,0 +1,119 @@
+<!--
+  Reglas de escalada de privilegios y persistencia en Linux.
+  Telemetría: Syslog (sshd, sudo, cron), auditd (si habilitado), Wazuh FIM.
+  IDs 110200-110219.
+-->
+<group name="bhambotech,linux,">
+
+  <!-- T1548.003 — sudo sin contraseña: escritura en /etc/sudoers (NOPASSWD o visudo sospechoso).
+       Se detecta por FIM o por auditd write en /etc/sudoers. -->
+  <rule id="110200" level="14">
+    <if_sid>550</if_sid>
+    <match>sudoers</match>
+    <description>Linux: fichero /etc/sudoers modificado (posible escalada de privilegios)</description>
+    <group>attack,privilege_escalation,</group>
+    <mitre>
+      <id>T1548.003</id>
+    </mitre>
+  </rule>
+
+  <!-- T1053.003 — Crontab modificado (persistencia vía cron). -->
+  <rule id="110201" level="10">
+    <if_sid>550</if_sid>
+    <match>/var/spool/cron|/etc/cron</match>
+    <description>Linux: crontab o fichero de cron modificado (posible persistencia)</description>
+    <group>attack,persistence,</group>
+    <mitre>
+      <id>T1053.003</id>
+    </mitre>
+  </rule>
+
+  <!-- T1136.001 — Creación de usuario local. -->
+  <rule id="110202" level="10">
+    <if_group>syslog</if_group>
+    <match>new user:|useradd|adduser</match>
+    <description>Linux: usuario local creado</description>
+    <group>attack,persistence,</group>
+    <mitre>
+      <id>T1136.001</id>
+    </mitre>
+  </rule>
+
+  <!-- T1098 — Usuario añadido al grupo sudo/wheel/admin. -->
+  <rule id="110203" level="14">
+    <if_group>syslog</if_group>
+    <match type="pcre2">(?i)(usermod|gpasswd).{0,40}(sudo|wheel|adm|root)</match>
+    <description>Linux: usuario añadido a grupo privilegiado (sudo/wheel)</description>
+    <group>attack,privilege_escalation,persistence,</group>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <!-- T1547.006 — Módulo de kernel cargado (insmod/modprobe). -->
+  <rule id="110204" level="12">
+    <if_group>syslog</if_group>
+    <match type="pcre2">(?i)\b(insmod|modprobe)\b</match>
+    <description>Linux: módulo de kernel cargado (posible rootkit o persistencia)</description>
+    <group>attack,persistence,privilege_escalation,</group>
+    <mitre>
+      <id>T1547.006</id>
+    </mitre>
+  </rule>
+
+  <!-- T1222.002 — chmod 777 o chmod +s (SUID/SGID) en fichero. -->
+  <rule id="110205" level="10">
+    <if_group>syslog</if_group>
+    <match type="pcre2">(?i)chmod\s+(\+s|[0-7]?777|4[0-7]{3}|2[0-7]{3})</match>
+    <description>Linux: permisos peligrosos (777 o SUID/SGID) establecidos en un fichero</description>
+    <group>attack,privilege_escalation,defense_evasion,</group>
+    <mitre>
+      <id>T1222.002</id>
+    </mitre>
+  </rule>
+
+  <!-- T1070.002 — Limpieza de logs (/var/log borrado o truncado). -->
+  <rule id="110206" level="14">
+    <if_group>syslog</if_group>
+    <match type="pcre2">(?i)(rm\s+-rf?\s+/var/log|truncate\s+.*(/var/log|\.log)|echo\s*>\s*/var/log|shred\s+.*(/var/log|\.log))</match>
+    <description>Linux: borrado o truncado de logs del sistema (destrucción de evidencia)</description>
+    <group>attack,defense_evasion,</group>
+    <mitre>
+      <id>T1070.002</id>
+    </mitre>
+  </rule>
+
+  <!-- T1059.004 — Reverse shell (bash -i, nc -e, python pty, perl socket). -->
+  <rule id="110207" level="14">
+    <if_group>syslog</if_group>
+    <match type="pcre2">(?i)(bash\s+-i\s+>&|/dev/tcp/|nc\s+.*-e\s+/bin|ncat\s+.*-e|python.*pty\.spawn|perl.*socket.*connect|socat\s+.*exec)</match>
+    <description>Linux: posible reverse shell detectada</description>
+    <group>attack,execution,command_and_control,</group>
+    <mitre>
+      <id>T1059.004</id>
+    </mitre>
+  </rule>
+
+  <!-- T1105 — Descarga sospechosa con wget/curl a /tmp o pipe a bash. -->
+  <rule id="110208" level="12">
+    <if_group>syslog</if_group>
+    <match type="pcre2">(?i)(wget|curl).{0,80}(\|\s*bash|\|\s*sh|>\s*/tmp/|>\s*/dev/shm/)</match>
+    <description>Linux: descarga con wget/curl a ruta temporal o pipe a shell</description>
+    <group>attack,execution,command_and_control,</group>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+
+  <!-- T1046 — Escaneo de puertos desde el host (nmap, masscan, zmap). -->
+  <rule id="110209" level="10">
+    <if_group>syslog</if_group>
+    <match type="pcre2">(?i)\b(nmap|masscan|zmap)\b</match>
+    <description>Linux: herramienta de escaneo de red ejecutada</description>
+    <group>attack,discovery,</group>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+  </rule>
+
+</group>

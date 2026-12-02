@@ -14,7 +14,7 @@ ataque real → telemetría → regla → respuesta → verificación.
 | Plataforma | Reglas | Respuesta activa | Detalle |
 |---|---|---|---|
 | **Windows** | 38 reglas Wazuh (Sysmon) en 7 archivos por táctica | Destruye volcados de LSASS en tiempo real | [windows/](windows/) |
-| **Linux** | 2 reglas Wazuh (SSH) | Bloqueo de IP con nftables | [linux/](linux/) |
+| **Linux** | 12 reglas Wazuh (SSH, escalada, persistencia, evasión) | Bloqueo de IP con nftables | [linux/](linux/) |
 | **Web** | 5 reglas Suricata | — | [web/](web/) |
 
 ## Cobertura MITRE ATT&CK
@@ -56,6 +56,16 @@ ataque real → telemetría → regla → respuesta → verificación.
 | T1070.006 | Timestomping | Windows | 🔶 110068 | — |
 | T1218.004 | InstallUtil proxy | Windows | 🔶 110066 | — |
 | T1110 | Brute Force (SSH) | Linux | ✅ 110010 + 110011 | ✅ bloqueo IP nftables |
+| T1136.001 | Local account creation | Linux | ✅ 110202 | — |
+| T1098 | Account added to privileged group | Linux | ✅ 110203 | — |
+| T1222.002 | chmod 777 / SUID/SGID | Linux | ✅ 110205 | — |
+| T1070.002 | Log truncation/deletion | Linux | ✅ 110206 | — |
+| T1046 | Network scanning (nmap) | Linux | ✅ 110209 | — |
+| T1548.003 | sudoers modification | Linux | 🔶 110200 | — |
+| T1053.003 | Cron persistence | Linux | 🔶 110201 | — |
+| T1547.006 | Kernel module (rootkit) | Linux | 🔶 110204 | — |
+| T1059.004 | Reverse shell | Linux | 🔶 110207 | — |
+| T1105 | curl/wget to /tmp or pipe to sh | Linux | 🔶 110208 | — |
 | T1190 | Exploit Public-Facing App (SQLi, traversal, Shellshock) | Web | ✅ Suricata 9000002-9000005 | — |
 | T1595 | Active Scanning (web scanners) | Web | ✅ Suricata 9000001 | — |
 | T1059.007 | JavaScript (reflected XSS) | Web | ✅ Suricata 9000004 | — |
