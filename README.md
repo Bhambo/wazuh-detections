@@ -16,7 +16,7 @@ ataque real → telemetría → regla → respuesta → verificación.
 | **Windows** | 38 reglas Wazuh (Sysmon) en 7 archivos por táctica | Destruye volcados de LSASS en tiempo real | [windows/](windows/) |
 | **Linux** | 12 reglas Wazuh (SSH, escalada, persistencia, evasión) | Bloqueo de IP con nftables | [linux/](linux/) |
 | **Docker** | 15 reglas Wazuh (escape, minería, privilegios, API) | Mata contenedor malicioso | [docker/](docker/) |
-| **Web** | 5 reglas Suricata | — | [web/](web/) |
+| **Web** | 13 reglas Wazuh + 5 Suricata (OWASP Top 10) | — | [web/](web/) |
 
 ## Cobertura MITRE ATT&CK
 
@@ -76,9 +76,11 @@ ataque real → telemetría → regla → respuesta → verificación.
 | T1070 | Indicator Removal (force remove containers) | Docker | 🔶 110308 | — |
 | T1552 | Unsecured Credentials (sensitive volume mount) | Docker | 🔶 110309 | — |
 | T1133 | External Remote Services (Docker API TCP) | Docker | 🔶 110312 | ✅ mata contenedor |
-| T1190 | Exploit Public-Facing App (SQLi, traversal, Shellshock) | Web | ✅ Suricata 9000002-9000005 | — |
-| T1595 | Active Scanning (web scanners) | Web | ✅ Suricata 9000001 | — |
-| T1059.007 | JavaScript (reflected XSS) | Web | ✅ Suricata 9000004 | — |
+| T1190 | SQLi / traversal / command injection / LFI / SSTI / Log4Shell | Web | 🔶 110400-110404 + 110407-110410 + ✅ Suricata | — |
+| T1505.003 | Web Shell access | Web | 🔶 110406 | — |
+| T1110 | WordPress xmlrpc brute force | Web | 🔶 110411 | — |
+| T1595 | Active Scanning (scanners + 404 burst) | Web | 🔶 110405 + 110412 + ✅ Suricata 9000001 | — |
+| T1059.007 | XSS (reflected) | Web | 🔶 110402 + ✅ Suricata 9000004 | — |
 
 ## Cómo se usa
 
@@ -121,7 +123,7 @@ laboratorio aislado y comprueba que las alertas saltan.
 - [ ] Windows: 100 técnicas MITRE (catálogo completo en progreso)
 - [ ] Linux: escalada de privilegios, persistencia, exfiltración
 - [x] Docker: escape de contenedor, minería, privilegios, API expuesta (15 reglas)
-- [ ] Servidores web: ataques a aplicación (OWASP Top 10 con reglas Wazuh)
+- [x] Servidores web: OWASP Top 10 con reglas Wazuh + Suricata (18 reglas)
 
 ## Licencia
 

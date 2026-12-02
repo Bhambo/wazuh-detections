@@ -1,0 +1,152 @@
+<!--
+  Reglas Wazuh para detección de ataques web (complemento a las reglas Suricata).
+  Telemetría: access logs de Apache/Nginx decodificados por Wazuh (decoder web-accesslog).
+  IDs 110400-110419.
+-->
+<group name="bhambotech,web,">
+
+  <!-- T1190 — SQL injection in URI (UNION, SELECT, OR 1=1, etc.). -->
+  <rule id="110400" level="12">
+    <if_sid>31100,31108</if_sid>
+    <url type="pcre2">(?i)(union\s+(all\s+)?select|or\s+1\s*=\s*1|'\s*(or|and)\s+'\w+'\s*=\s*'\w+|select\s+.*from\s+information_schema|benchmark\s*\(|sleep\s*\()</url>
+    <description>Web: inyección SQL detectada en URL</description>
+    <group>attack,initial_access,web_attack,</group>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+
+  <!-- T1190 — Path traversal (../../etc/passwd, ..%2f, etc.). -->
+  <rule id="110401" level="12">
+    <if_sid>31100,31108</if_sid>
+    <url type="pcre2">(?i)(\.\./|\.\.\\|%2e%2e%2f|%2e%2e/|\.\.%2f|%252e%252e).*(/etc/passwd|/etc/shadow|/windows/win\.ini|boot\.ini)</url>
+    <description>Web: path traversal detectado en URL</description>
+    <group>attack,initial_access,web_attack,</group>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+
+  <!-- T1059.007 — XSS attempt in URL (script tags, event handlers). -->
+  <rule id="110402" level="10">
+    <if_sid>31100,31108</if_sid>
+    <url type="pcre2">(?i)(<script|javascript:|on(load|error|mouseover|click)\s*=|<img\s+.*onerror|<svg\s+.*onload|<iframe)</url>
+    <description>Web: intento de Cross-Site Scripting (XSS) en URL</description>
+    <group>attack,initial_access,web_attack,</group>
+    <mitre>
+      <id>T1059.007</id>
+    </mitre>
+  </rule>
+
+  <!-- T1190 — Command injection in URL (;id, |cat, `whoami`, $(command)). -->
+  <rule id="110403" level="14">
+    <if_sid>31100,31108</if_sid>
+    <url type="pcre2">(?i)(;\s*(id|whoami|cat|ls|uname|pwd|curl|wget)\b|\|\s*(cat|id|whoami)|`(id|whoami|cat)`|\$\((id|whoami|cat)\))</url>
+    <description>Web: inyección de comandos detectada en URL</description>
+    <group>attack,execution,web_attack,</group>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+
+  <!-- T1190 — Local File Inclusion (php://filter, expect://, data://). -->
+  <rule id="110404" level="12">
+    <if_sid>31100,31108</if_sid>
+    <url type="pcre2">(?i)(php://(filter|input|expect)|data://text/plain|file:///|expect://|zip://|phar://)</url>
+    <description>Web: inclusión de archivo local/remoto (LFI/RFI) detectada</description>
+    <group>attack,initial_access,web_attack,</group>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+
+  <!-- T1595 — Web scanner user agent (Nikto, sqlmap, Nessus, Acunetix, etc.). -->
+  <rule id="110405" level="8">
+    <if_sid>31100,31108</if_sid>
+    <match type="pcre2">(?i)(nikto|sqlmap|nessus|acunetix|nmap|dirbuster|gobuster|ffuf|wfuzz|burpsuite|zap|openvas|masscan)</match>
+    <description>Web: escáner de vulnerabilidades detectado por User-Agent</description>
+    <group>attack,reconnaissance,web_attack,</group>
+    <mitre>
+      <id>T1595</id>
+    </mitre>
+  </rule>
+
+  <!-- T1190 — Web shell access (common web shell filenames in URL). -->
+  <rule id="110406" level="14">
+    <if_sid>31100,31108</if_sid>
+    <url type="pcre2">(?i)(c99\.php|r57\.php|b374k|WSO\.php|webshell|cmd\.php|shell\.php|/uploads/.*\.php|/tmp/.*\.php)</url>
+    <description>Web: acceso a posible web shell detectado</description>
+    <group>attack,persistence,web_attack,</group>
+    <mitre>
+      <id>T1505.003</id>
+    </mitre>
+  </rule>
+
+  <!-- T1190 — Log4Shell (JNDI injection in URL or headers). -->
+  <rule id="110407" level="14">
+    <if_sid>31100,31108</if_sid>
+    <match type="pcre2">(?i)\$\{(jndi|lower|upper|env|sys|java):.*\}</match>
+    <description>Web: intento de explotación Log4Shell (JNDI injection)</description>
+    <group>attack,initial_access,web_attack,</group>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+
+  <!-- T1190 — Shellshock (CVE-2014-6271) in headers. -->
+  <rule id="110408" level="14">
+    <if_sid>31100,31108</if_sid>
+    <match type="pcre2">\(\)\s*\{.*;\s*\}</match>
+    <description>Web: intento de explotación Shellshock (CVE-2014-6271)</description>
+    <group>attack,execution,web_attack,</group>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+
+  <!-- T1190 — HTTP request smuggling indicators. -->
+  <rule id="110409" level="12">
+    <if_sid>31100,31108</if_sid>
+    <match type="pcre2">(?i)(transfer-encoding:\s*chunked.*content-length|content-length.*transfer-encoding:\s*chunked)</match>
+    <description>Web: posible HTTP request smuggling (doble cabecera CL/TE)</description>
+    <group>attack,initial_access,web_attack,</group>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+
+  <!-- T1190 — Server-Side Template Injection (SSTI). -->
+  <rule id="110410" level="12">
+    <if_sid>31100,31108</if_sid>
+    <url type="pcre2">(\{\{.*\}\}|\$\{.*\}|<%= .*%>|#\{.*\})</url>
+    <description>Web: posible Server-Side Template Injection (SSTI) en URL</description>
+    <group>attack,execution,web_attack,</group>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+
+  <!-- T1190 — WordPress xmlrpc.php brute force (multicall). -->
+  <rule id="110411" level="10">
+    <if_sid>31100,31108</if_sid>
+    <url type="pcre2">(?i)/xmlrpc\.php</url>
+    <match>POST</match>
+    <description>Web: POST a xmlrpc.php de WordPress (posible fuerza bruta multicall)</description>
+    <group>attack,credential_access,web_attack,</group>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+
+  <!-- Burst: ≥10 404s from same source in 30 seconds (directory bruteforce). -->
+  <rule id="110412" level="10" frequency="10" timeframe="30">
+    <if_matched_sid>31103</if_matched_sid>
+    <same_source_ip />
+    <description>Web: ráfaga de 404 desde la misma IP (posible fuerza bruta de directorios)</description>
+    <group>attack,reconnaissance,web_attack,</group>
+    <mitre>
+      <id>T1595</id>
+    </mitre>
+  </rule>
+
+</group>
