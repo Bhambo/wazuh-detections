@@ -1,0 +1,115 @@
+<!--
+  Reglas de evasión de defensas en Windows — TA0005 (Defense Evasion).
+  Telemetría: Sysmon Event 1 (ProcessCreate), Defender Operational, PowerShell 4104.
+  IDs 110060-110079.
+-->
+<group name="bhambotech,windows,defense_evasion,">
+
+  <!-- T1562.001 — Desactivar protección en tiempo real de Defender (Set-MpPreference).
+       ScriptBlock logging (4104) captura el cmdlet incluso si la línea de comandos está ofuscada. -->
+  <rule id="110060" level="14">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)set-mppreference.{0,60}-disablerealtimemonitoring\s+(\$true|1)</field>
+    <description>Windows: desactivación de la protección en tiempo real de Defender</description>
+    <group>attack,defense_evasion,</group>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+  </rule>
+
+  <!-- T1562.001 — Añadir exclusión a Defender (Add-MpPreference -ExclusionPath/Extension/Process). -->
+  <rule id="110061" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)add-mppreference.{0,40}-exclusion(path|extension|process)</field>
+    <description>Windows: exclusión añadida a Defender (posible evasión de detección)</description>
+    <group>attack,defense_evasion,</group>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+  </rule>
+
+  <!-- T1070.001 — Limpieza del log de eventos con wevtutil. -->
+  <rule id="110062" level="14">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\wevtutil\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\bcl\b</field>
+    <description>Windows: limpieza del log de eventos con wevtutil (destrucción de evidencia)</description>
+    <group>attack,defense_evasion,</group>
+    <mitre>
+      <id>T1070.001</id>
+    </mitre>
+  </rule>
+
+  <!-- T1562.004 — Desactivación del firewall de Windows. -->
+  <rule id="110063" level="14">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\netsh\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)advfirewall.{0,30}state\s+off</field>
+    <description>Windows: desactivación del firewall de Windows</description>
+    <group>attack,defense_evasion,</group>
+    <mitre>
+      <id>T1562.004</id>
+    </mitre>
+  </rule>
+
+  <!-- T1140 — certutil decodificando un archivo (base64 → ejecutable/payload). -->
+  <rule id="110064" level="10">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\certutil\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)-decode</field>
+    <description>Windows: certutil decodificando un archivo (posible payload ofuscado)</description>
+    <group>attack,defense_evasion,</group>
+    <mitre>
+      <id>T1140</id>
+    </mitre>
+  </rule>
+
+  <!-- T1105 — certutil descargando un archivo remoto (usado como LOLBin para bypass de proxy). -->
+  <rule id="110065" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\certutil\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)-urlcache.{0,30}-f\s+http</field>
+    <description>Windows: certutil descargando archivo remoto (LOLBin para descarga)</description>
+    <group>attack,command_and_control,</group>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+
+  <!-- T1218.004 — InstallUtil como proxy de ejecución. -->
+  <rule id="110066" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\installutil\.exe$</field>
+    <description>Windows: InstallUtil ejecutado (posible proxy de ejecución .NET)</description>
+    <group>attack,defense_evasion,</group>
+    <mitre>
+      <id>T1218.004</id>
+    </mitre>
+  </rule>
+
+  <!-- T1036.003 — Proceso con OriginalFileName diferente al nombre del ejecutable (masquerading).
+       Sysmon Event 1 incluye OriginalFileName del PE; si no coincide con Image, está renombrado. -->
+  <rule id="110067" level="10">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)(cmd\.exe|powershell\.exe|rundll32\.exe|regsvr32\.exe|mshta\.exe|certutil\.exe)</field>
+    <field name="win.eventdata.image" negate="yes" type="pcre2">(?i)\\\\(cmd|powershell|rundll32|regsvr32|mshta|certutil)\.exe$</field>
+    <description>Windows: binario del sistema renombrado (masquerading)</description>
+    <group>attack,defense_evasion,</group>
+    <mitre>
+      <id>T1036.003</id>
+    </mitre>
+  </rule>
+
+  <!-- T1070.006 — Timestomp: Sysmon Event 2 (FileCreateTime changed).
+       Change reason "Explicitly modified" + que el proceso no sea un instalador esperado. -->
+  <rule id="110068" level="8">
+    <if_group>sysmon_event2</if_group>
+    <field name="win.eventdata.image" negate="yes" type="pcre2">(?i)\\\\(svchost|tiworker|trustedinstaller|msiexec|setup)\.exe$</field>
+    <description>Windows: fecha de creación de fichero modificada explícitamente (posible timestomp)</description>
+    <group>attack,defense_evasion,</group>
+    <mitre>
+      <id>T1070.006</id>
+    </mitre>
+  </rule>
+
+</group>

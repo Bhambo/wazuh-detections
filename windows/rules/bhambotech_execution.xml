@@ -1,0 +1,117 @@
+<!--
+  Reglas de ejecución sospechosa en Windows — TA0002 (Execution).
+  Telemetría: Sysmon Event 1 (ProcessCreate) + PowerShell ScriptBlock (4104).
+  IDs 110040-110059.
+-->
+<group name="bhambotech,windows,execution,">
+
+  <!-- T1059.001 — PowerShell download cradle (IEX + DownloadString / DownloadFile / Invoke-WebRequest).
+       Patrón clásico de descarga y ejecución en memoria. -->
+  <rule id="110040" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\(powershell|pwsh)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(downloadstring|downloadfile|invoke-webrequest|wget|curl|iwr|iex|invoke-expression)</field>
+    <description>Windows: PowerShell download cradle (descarga + posible ejecución en memoria)</description>
+    <group>attack,powershell,</group>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+
+  <!-- T1059.003 — cmd.exe lanzando cadena de comandos de reconocimiento (& o | encadenados).
+       whoami, net, ipconfig, systeminfo, tasklist en la misma línea = recon automatizado. -->
+  <rule id="110041" level="8">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\cmd\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)/c\s+.{0,200}(whoami|net\s+user|ipconfig|systeminfo|tasklist).{0,200}[&|]</field>
+    <description>Windows: cmd.exe ejecutando cadena de comandos de reconocimiento</description>
+    <group>attack,discovery,</group>
+    <mitre>
+      <id>T1059.003</id>
+    </mitre>
+  </rule>
+
+  <!-- T1059.005 — cscript/wscript ejecutando un .vbs/.js (posible payload). -->
+  <rule id="110042" level="10">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\(cscript|wscript)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\.(vbs|vbe|js|jse|wsf)\b</field>
+    <description>Windows: ejecución de script VBS/JS con cscript/wscript</description>
+    <group>attack,execution,</group>
+    <mitre>
+      <id>T1059.005</id>
+    </mitre>
+  </rule>
+
+  <!-- T1047 — WMI creando un proceso (wmic process call create). -->
+  <rule id="110043" level="10">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\wmic\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)process\s+call\s+create</field>
+    <description>Windows: WMI creando un proceso (ejecución remota o lateral)</description>
+    <group>attack,execution,wmi,</group>
+    <mitre>
+      <id>T1047</id>
+    </mitre>
+  </rule>
+
+  <!-- T1218.005 — mshta.exe ejecutando contenido (HTA o VBScript inline). -->
+  <rule id="110044" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\mshta\.exe$</field>
+    <description>Windows: mshta.exe ejecutando contenido (posible ejecución vía proxy)</description>
+    <group>attack,execution,defense_evasion,</group>
+    <mitre>
+      <id>T1218.005</id>
+    </mitre>
+  </rule>
+
+  <!-- T1218.010 — regsvr32 con scrobj.dll o URL remota (Squiblydoo). -->
+  <rule id="110045" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\regsvr32\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(scrobj\.dll|/i:http|/i:ftp)</field>
+    <description>Windows: regsvr32 con scrobj.dll o URL remota (Squiblydoo)</description>
+    <group>attack,execution,defense_evasion,</group>
+    <mitre>
+      <id>T1218.010</id>
+    </mitre>
+  </rule>
+
+  <!-- T1218.011 — rundll32 ejecutando JavaScript o carga sospechosa. -->
+  <rule id="110046" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\rundll32\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(javascript:|mshtml|advpack\.dll.{0,20}LaunchINFSection|ieadvpack)</field>
+    <description>Windows: rundll32 ejecutando JavaScript o payload sospechoso</description>
+    <group>attack,execution,defense_evasion,</group>
+    <mitre>
+      <id>T1218.011</id>
+    </mitre>
+  </rule>
+
+  <!-- T1127.001 — MSBuild ejecutando tareas inline (compilación de payload). -->
+  <rule id="110047" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\msbuild\.exe$</field>
+    <description>Windows: MSBuild ejecutando un proyecto (posible compilación de payload inline)</description>
+    <group>attack,execution,defense_evasion,</group>
+    <mitre>
+      <id>T1127.001</id>
+    </mitre>
+  </rule>
+
+  <!-- T1218.007 — msiexec instalando paquete remoto (descarga + ejecución). -->
+  <rule id="110048" level="10">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\msiexec\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)/[iq]\s+http</field>
+    <description>Windows: msiexec instalando paquete desde URL remota</description>
+    <group>attack,execution,defense_evasion,</group>
+    <mitre>
+      <id>T1218.007</id>
+    </mitre>
+  </rule>
+
+</group>

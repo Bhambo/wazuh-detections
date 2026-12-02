@@ -1,0 +1,45 @@
+<!--
+  Reglas de descubrimiento en Windows — TA0007 (Discovery).
+  Detectan ráfagas de reconocimiento, no comandos individuales (un solo whoami no es sospechoso).
+  Telemetría: Sysmon Event 1.
+  IDs 110120-110139.
+-->
+<group name="bhambotech,windows,discovery,">
+
+  <!-- Ráfaga de reconocimiento: múltiples binarios de descubrimiento en poco tiempo desde el mismo host.
+       Se construye sobre una regla base que captura herramientas individuales de recon,
+       luego la frequency-rule detecta la ráfaga (≥4 en 60 segundos). -->
+
+  <!-- Base: ejecución de una herramienta de reconocimiento (nivel bajo, no alerta sola). -->
+  <rule id="110120" level="4">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\(whoami|ipconfig|systeminfo|tasklist|net|net1|arp|route|nslookup|nltest|dsquery|cmdkey|query|qwinsta|sc|netstat|netsh)\.exe$</field>
+    <description>Windows: herramienta de reconocimiento ejecutada</description>
+    <group>recon_tool,</group>
+  </rule>
+
+  <!-- Ráfaga: ≥4 herramientas de recon en 60 s desde el mismo equipo. -->
+  <rule id="110121" level="10" frequency="4" timeframe="60">
+    <if_matched_sid>110120</if_matched_sid>
+    <same_source_ip />
+    <description>Windows: ráfaga de reconocimiento (≥4 herramientas en 60 s)</description>
+    <group>attack,discovery,</group>
+    <mitre>
+      <id>T1082</id>
+      <id>T1016</id>
+      <id>T1033</id>
+    </mitre>
+  </rule>
+
+  <!-- T1518.001 — Consulta específica de software de seguridad instalado. -->
+  <rule id="110122" level="8">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(get-mpcomputerstatus|get-mppreference|wmic.{0,30}antivirus|securitycenter2)</field>
+    <description>Windows: consulta de software de seguridad instalado</description>
+    <group>attack,discovery,</group>
+    <mitre>
+      <id>T1518.001</id>
+    </mitre>
+  </rule>
+
+</group>

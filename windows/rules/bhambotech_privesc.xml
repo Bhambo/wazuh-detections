@@ -1,0 +1,44 @@
+<!--
+  Reglas de escalada de privilegios en Windows — TA0004 (Privilege Escalation).
+  Telemetría: Sysmon Event 1, Event 8, Event 10, Event 13.
+  IDs 110100-110119.
+-->
+<group name="bhambotech,windows,privilege_escalation,">
+
+  <!-- T1548.002 — Bypass de UAC vía fodhelper / eventvwr / computerdefaults / sdclt.
+       Patrón: escritura en HKCU\...\shell\open\command seguida de ejecución del binario autoeleva. -->
+  <rule id="110100" level="14">
+    <if_group>sysmon_event13</if_group>
+    <field name="win.eventdata.targetObject" type="pcre2">(?i)\\\\(ms-settings|mscfile)\\\\shell\\\\open\\\\command</field>
+    <field name="win.eventdata.eventType" type="pcre2">(?i)SetValue</field>
+    <description>Windows: escritura en clave de bypass de UAC (ms-settings/mscfile → fodhelper/eventvwr)</description>
+    <group>attack,privilege_escalation,defense_evasion,</group>
+    <mitre>
+      <id>T1548.002</id>
+    </mitre>
+  </rule>
+
+  <!-- T1548.002 — Binario de auto-elevación ejecutado (fodhelper, eventvwr, computerdefaults, sdclt). -->
+  <rule id="110101" level="10">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\(fodhelper|eventvwr|computerdefaults|sdclt)\.exe$</field>
+    <field name="win.eventdata.parentImage" negate="yes" type="pcre2">(?i)\\\\(explorer|svchost)\.exe$</field>
+    <description>Windows: binario de auto-elevación lanzado desde proceso inusual (posible bypass UAC)</description>
+    <group>attack,privilege_escalation,</group>
+    <mitre>
+      <id>T1548.002</id>
+    </mitre>
+  </rule>
+
+  <!-- T1055 — CreateRemoteThread: Sysmon Event 8 (inyección en otro proceso). -->
+  <rule id="110102" level="12">
+    <if_group>sysmon_event8</if_group>
+    <field name="win.eventdata.sourceImage" negate="yes" type="pcre2">(?i)\\\\(csrss|svchost|lsass|services|winlogon|wininit|smss)\.exe$</field>
+    <description>Windows: CreateRemoteThread desde proceso no-sistema (posible inyección)</description>
+    <group>attack,privilege_escalation,defense_evasion,</group>
+    <mitre>
+      <id>T1055</id>
+    </mitre>
+  </rule>
+
+</group>

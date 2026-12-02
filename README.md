@@ -13,7 +13,7 @@ ataque real → telemetría → regla → respuesta → verificación.
 
 | Plataforma | Reglas | Respuesta activa | Detalle |
 |---|---|---|---|
-| **Windows** | 5 reglas Wazuh (Sysmon) | Destruye volcados de LSASS en tiempo real | [windows/](windows/) |
+| **Windows** | 38 reglas Wazuh (Sysmon) en 7 archivos por táctica | Destruye volcados de LSASS en tiempo real | [windows/](windows/) |
 | **Linux** | 2 reglas Wazuh (SSH) | Bloqueo de IP con nftables | [linux/](linux/) |
 | **Web** | 5 reglas Suricata | — | [web/](web/) |
 
@@ -23,8 +23,38 @@ ataque real → telemetría → regla → respuesta → verificación.
 |---|---|---|---|---|
 | T1003.001 | OS Credential Dumping: LSASS Memory | Windows | ✅ 110030 + 110031 | ✅ mata proceso + destruye dump |
 | T1003.002 | OS Credential Dumping: SAM | Windows | ✅ 110032 | — |
-| T1059.001 | PowerShell (encoded command) | Windows | ✅ 110020 | — |
+| T1059.001 | PowerShell (encoded/download cradle) | Windows | ✅ 110020 + 110040 | — |
+| T1059.003 | cmd.exe recon chain | Windows | ✅ 110041 | — |
+| T1059.005 | VBScript/WScript | Windows | 🔶 110042 | — |
+| T1047 | WMI process create | Windows | 🔶 110043 | — |
 | T1053.005 | Scheduled Task | Windows | ✅ 110021 | — |
+| T1218.005 | mshta proxy execution | Windows | ✅ 110044 | — |
+| T1218.010 | regsvr32 Squiblydoo | Windows | ✅ 110045 | — |
+| T1218.011 | rundll32 proxy execution | Windows | 🔶 110046 | — |
+| T1127.001 | MSBuild inline task | Windows | ✅ 110047 | — |
+| T1218.007 | msiexec remote install | Windows | ✅ 110048 | — |
+| T1562.001 | Disable/exclude Defender | Windows | ✅ 110060 + 110061 | — |
+| T1070.001 | Clear event logs | Windows | ✅ 110062 | — |
+| T1562.004 | Disable firewall | Windows | 🔶 110063 | — |
+| T1140 | certutil decode | Windows | ✅ 110064 | — |
+| T1105 | certutil/bitsadmin download | Windows | 🔶 110065 + 110144 | — |
+| T1547.001 | Registry Run key persistence | Windows | 🔶 110080 | — |
+| T1543.003 | New service (`sc create`) | Windows | 🔶 110081 | — |
+| T1546.008 | Accessibility backdoor | Windows | 🔶 110082 | — |
+| T1546.012 | IFEO Debugger hijack | Windows | 🔶 110083 | — |
+| T1547.004 | Winlogon Shell/Userinit | Windows | 🔶 110084 | — |
+| T1197 | BITS job persistence | Windows | 🔶 110085 | — |
+| T1548.002 | UAC bypass (fodhelper/eventvwr) | Windows | 🔶 110100 + 110101 | — |
+| T1055 | Process injection (CreateRemoteThread) | Windows | 🔶 110102 | — |
+| T1082+ | Discovery burst (≥4 recon tools/60s) | Windows | 🔶 110120 + 110121 | — |
+| T1518.001 | Security software discovery | Windows | 🔶 110122 | — |
+| T1490 | Shadow copy deletion (ransomware) | Windows | 🔶 110140 | — |
+| T1489 | Service stop | Windows | 🔶 110141 | — |
+| T1529 | Forced shutdown/reboot | Windows | 🔶 110142 | — |
+| T1560.001 | Archive for exfiltration | Windows | 🔶 110143 | — |
+| T1036.003 | Binary masquerading | Windows | 🔶 110067 | — |
+| T1070.006 | Timestomping | Windows | 🔶 110068 | — |
+| T1218.004 | InstallUtil proxy | Windows | 🔶 110066 | — |
 | T1110 | Brute Force (SSH) | Linux | ✅ 110010 + 110011 | ✅ bloqueo IP nftables |
 | T1190 | Exploit Public-Facing App (SQLi, traversal, Shellshock) | Web | ✅ Suricata 9000002-9000005 | — |
 | T1595 | Active Scanning (web scanners) | Web | ✅ Suricata 9000001 | — |
@@ -36,8 +66,8 @@ ataque real → telemetría → regla → respuesta → verificación.
 
 ```bash
 # Wazuh
-cp windows/rules/bhambotech_windows.xml /var/ossec/etc/rules/
-cp linux/rules/bhambotech_linux.xml     /var/ossec/etc/rules/
+cp windows/rules/bhambotech_*.xml /var/ossec/etc/rules/
+cp linux/rules/bhambotech_*.xml   /var/ossec/etc/rules/
 
 # Suricata (añadir al final de las reglas locales)
 cat web/rules/bhambotech_web.rules >> /etc/suricata/rules/local.rules

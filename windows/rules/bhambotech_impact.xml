@@ -1,0 +1,65 @@
+<!--
+  Reglas de impacto y exfiltración en Windows — TA0040 (Impact) + TA0010 (Exfiltration).
+  Telemetría: Sysmon Event 1, Event 11.
+  IDs 110140-110159.
+-->
+<group name="bhambotech,windows,impact,">
+
+  <!-- T1490 — Borrado de copias de sombra (vssadmin delete shadows / wmic shadowcopy delete).
+       Firma clásica de ransomware. Nivel 15 (máximo). -->
+  <rule id="110140" level="15">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(vssadmin.{0,30}delete\s+shadows|wmic.{0,30}shadowcopy.{0,30}delete|bcdedit.{0,30}recoveryenabled.{0,10}no)</field>
+    <description>Windows: borrado de copias de sombra o desactivación de recuperación (posible ransomware)</description>
+    <group>attack,impact,</group>
+    <mitre>
+      <id>T1490</id>
+    </mitre>
+  </rule>
+
+  <!-- T1489 — Parada de servicios críticos en bloque (net stop / sc stop + nombre de servicio). -->
+  <rule id="110141" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(net\s+stop|sc\s+stop).{0,40}(sql|exchange|backup|vss|sophos|symantec|mcafee|defender|wuauserv)</field>
+    <description>Windows: parada de servicio crítico o de seguridad (posible ransomware o evasión)</description>
+    <group>attack,impact,defense_evasion,</group>
+    <mitre>
+      <id>T1489</id>
+    </mitre>
+  </rule>
+
+  <!-- T1529 — Apagado/reinicio forzado (shutdown /r /f /t 0). -->
+  <rule id="110142" level="10">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\shutdown\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)/[rf]</field>
+    <description>Windows: apagado o reinicio forzado</description>
+    <group>attack,impact,</group>
+    <mitre>
+      <id>T1529</id>
+    </mitre>
+  </rule>
+
+  <!-- T1560.001 — Compresión de datos para exfiltración (7z, rar, tar, Compress-Archive). -->
+  <rule id="110143" level="8">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(7z|rar|tar|compact|compress-archive|makecab).{0,60}(\.zip|\.rar|\.7z|\.tar|\.cab|-an\s+-tgzip)</field>
+    <description>Windows: compresión de datos (posible preparación para exfiltración)</description>
+    <group>attack,collection,exfiltration,</group>
+    <mitre>
+      <id>T1560.001</id>
+    </mitre>
+  </rule>
+
+  <!-- T1105 — Descarga con bitsadmin, curl o wget (binarios nativos). -->
+  <rule id="110144" level="10">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(bitsadmin.{0,30}/transfer|curl\.exe.{0,30}-o\s|wget\.exe.{0,30}http)</field>
+    <description>Windows: descarga de archivo con herramienta nativa (bitsadmin/curl/wget)</description>
+    <group>attack,command_and_control,</group>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+
+</group>
